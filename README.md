@@ -1,36 +1,216 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Getting Started
+# CaterPro – Catering Service Management Platform
 
-First, run the development server:
+CaterPro is a full-stack catering service management platform that connects customers with catering managers. Customers can explore catering packages, book events, track booking progress, and make secure online payments. Managers can manage packages, bookings, events, and revenue, while administrators control users, categories, packages, and transactions.
+
+## Main Features
+
+### Customer
+- Register and log in using email or Google.
+- Browse and search catering packages.
+- Filter packages by category and price.
+- Sort and paginate package results.
+- View package details, menus, and manager information.
+- Book catering packages for events.
+- Track booking status and cancel pending bookings.
+- View payment history.
+- Pay for completed bookings through Stripe.
+- Update personal profile information.
+
+### Catering Manager
+- View dashboard statistics and analytics.
+- Create, update, and delete catering packages.
+- Manage package menus and additional information.
+- View and manage booking requests.
+- Accept or reject booking requests.
+- Track event progress.
+- Monitor completed bookings awaiting payment.
+- View received revenue and payment history.
+- Update personal and business profile information.
+
+### Administrator
+- View platform statistics and analytics.
+- Manage customers and catering managers.
+- Manage catering packages and approvals.
+- Create, update, and delete categories.
+- Monitor all bookings.
+- Monitor payment transactions.
+
+### Additional Features
+- CaterPro AI Assistant powered by Gemini.
+- AI package recommendations based on available database packages.
+- Role-based access control.
+- Responsive dashboard and navigation.
+- Loading, error, and success notifications.
+- Stripe payment integration.
+
+## Technologies Used
+
+### Frontend
+- Next.js 16
+- React 19
+- TypeScript
+- Tailwind CSS 4
+- Motion
+- Lucide React
+- Better Auth
+- Sonner
+
+### Backend
+- Node.js
+- Express.js
+- MongoDB
+- Better Auth
+- Stripe
+- Google Gemini API
+
+## Installation and Setup
+
+### 1. Clone the Repository
+
+```bash
+git clone YOUR_REPOSITORY_URL
+cd Assignment-10/caterpro-client
+```
+
+### 2. Install Dependencies
+
+```bash
+npm install
+```
+
+### 3. Configure Environment Variables
+
+Create a `.env.local` file in the client root directory.
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
+```
+
+### 4. Start the Development Server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Backend Setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The backend is maintained in the `caterpro-server` directory.
 
-## Learn More
+Navigate to the server directory:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+cd ../caterpro-server
+npm install
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Create a `.env` file and configure the required server environment variables:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```env
+PORT=
+CLIENT_URL=
+MONGODB_URI=
 
-## Deploy on Vercel
+BETTER_AUTH_URL=
+BETTER_AUTH_SECRET=
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+GEMINI_API_KEY=
+
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+```
+
+Add the actual credentials locally. Never commit secret keys or credentials to Git.
+
+Start the backend:
+
+```bash
+npm start
+```
+
+The backend API runs on the configured port.
+
+## Available Client Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start development server |
+| `npm run build` | Build production application |
+| `npm start` | Start production server |
+| `npm run lint` | Run ESLint |
+
+## Authentication and Authorization
+
+CaterPro uses Better Auth with MongoDB and Google authentication.
+
+The platform provides three user roles:
+
+- Customer
+- Manager
+- Admin
+
+Role-based authorization protects dashboard pages and backend API endpoints.
+
+## Payment System
+
+Stripe Checkout is used for online payments.
+
+- Payments are available after booking completion.
+- The backend calculates the payable amount.
+- Duplicate payments are prevented.
+- Stripe webhook verifies payment events.
+- Payment history is available to customers and managers.
+- Administrators can monitor transactions.
+
+## AI Assistant
+
+CaterPro includes an AI assistant powered by Google Gemini. It recommends catering packages using actual available package information from the database.
+
+The Gemini API key is stored on the backend and is not exposed to the frontend.
+
+## Project Structure
+
+```text
+Assignment-10/
+├── caterpro-client/
+│   ├── public/
+│   ├── src/
+│   │   ├── app/
+│   │   ├── components/
+│   │   └── lib/
+│   ├── .env.local
+│   └── README.md
+│
+└── caterpro-server/
+    ├── config/
+    ├── middleware/
+    ├── routes/
+    ├── .env
+    ├── index.js
+    └── package.json
+```
+
+## Project Information
+
+**Project Name:** CaterPro
+
+**Project Type:** Catering Service Management Platform
+
+**Frontend:** Next.js
+
+**Backend:** Node.js and Express.js
+
+**Database:** MongoDB
+
+**Payment Gateway:** Stripe
+
+**Authentication:** Better Auth
+
+**AI Integration:** Google Gemini
+
+**Live Demo:** To be added after deployment.
