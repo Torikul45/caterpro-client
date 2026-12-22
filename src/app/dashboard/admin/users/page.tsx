@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -13,8 +12,36 @@ interface User {
   role: string;
   phone?: string;
   image?: string;
+  businessName?: string;
+  businessDescription?: string;
+  businessPhone?: string;
+  businessAddress?: string;
+  businessImage?: string;
   isActive: boolean;
   createdAt: string;
+}
+
+interface ManagerPackage {
+  _id: string;
+  managerId: string;
+  name: string;
+  category?: string;
+  pricePerPerson: number;
+  minimumGuests: number;
+  approvalStatus: string;
+  isActive: boolean;
+}
+
+interface ManagerBooking {
+  _id: string;
+  packageName: string;
+  eventType: string;
+  eventDate: string;
+  location: string;
+  guestCount: number;
+  totalAmount: number;
+  status: string;
+  paymentStatus: string;
 }
 
 export default function AdminUsersPage() {
@@ -22,7 +49,12 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [selectedCustomer, setSelectedCustomer] = useState<User | null>(null);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+
+  const [managerPackages, setManagerPackages] = useState<ManagerPackage[]>([]);
+  const [managerBookings, setManagerBookings] = useState<ManagerBooking[]>([]);
+  const [managerDetailsLoading, setManagerDetailsLoading] = useState(false);
+  const [managerDetailsError, setManagerDetailsError] = useState("");
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -35,12 +67,9 @@ export default function AdminUsersPage() {
         throw new Error("Authentication token not found. Please log in again.");
       }
 
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/users`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
       const result = await response.json();
 
@@ -64,6 +93,92 @@ export default function AdminUsersPage() {
     loadUsers();
   }, [fetchUsers]);
 
+  useEffect(() => {
+    if (!selectedUser || selectedUser.role !== "manager") {
+      return;
+    }
+
+    let cancelled = false;
+
+    const fetchManagerDetails = async () => {
+      try {
+        const tokenResult = await authClient.token();
+        const token = tokenResult.data?.token;
+
+        if (!token) {
+          throw new Error(
+            "Authentication token not found. Please log in again.",
+          );
+        }
+
+        if (cancelled) return;
+
+        setManagerDetailsLoading(true);
+        setManagerDetailsError("");
+        setManagerPackages([]);
+        setManagerBookings([]);
+
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+        const headers = { Authorization: `Bearer ${token}` };
+
+        const [packagesResponse, bookingsResponse] = await Promise.all([
+          fetch(`${apiUrl}/packages/admin/all`, { headers }),
+          fetch(
+            `${apiUrl}/bookings/admin/all?managerId=${encodeURIComponent(selectedUser._id)}`,
+            { headers },
+          ),
+        ]);
+
+        const [packagesResult, bookingsResult] = await Promise.all([
+          packagesResponse.json(),
+          bookingsResponse.json(),
+        ]);
+
+        if (!packagesResponse.ok) {
+          throw new Error(
+            packagesResult.message || "Failed to load manager packages",
+          );
+        }
+
+        if (!bookingsResponse.ok) {
+          throw new Error(
+            bookingsResult.message || "Failed to load manager bookings",
+          );
+        }
+
+        if (!cancelled) {
+          const packages = (packagesResult.data || []) as ManagerPackage[];
+
+          setManagerPackages(
+            packages.filter(
+              (item) => String(item.managerId) === String(selectedUser._id),
+            ),
+          );
+
+          setManagerBookings((bookingsResult.data || []) as ManagerBooking[]);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setManagerDetailsError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load manager details",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setManagerDetailsLoading(false);
+        }
+      }
+    };
+
+    fetchManagerDetails();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedUser]);
+
   const updateUserRole = async (userId: string, role: string) => {
     try {
       const tokenResult = await authClient.token();
@@ -82,7 +197,7 @@ export default function AdminUsersPage() {
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({ role }),
-        }
+        },
       );
 
       const result = await response.json();
@@ -116,7 +231,7 @@ export default function AdminUsersPage() {
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({ isActive }),
-        }
+        },
       );
 
       const result = await response.json();
@@ -250,9 +365,11 @@ export default function AdminUsersPage() {
                         </td>
 
                         <td className="p-4 text-gray-600">{user.email}</td>
+
                         <td className="p-4 text-gray-600">
                           {user.phone || "N/A"}
                         </td>
+
                         <td className="p-4 capitalize">{user.role}</td>
 
                         <td className="p-4">
@@ -272,9 +389,10 @@ export default function AdminUsersPage() {
                         </td>
 
                         <td className="space-y-2 p-4">
-                          {user.role === "customer" && (
+                          {(user.role === "customer" ||
+                            user.role === "manager") && (
                             <button
-                              onClick={() => setSelectedCustomer(user)}
+                              onClick={() => setSelectedUser(user)}
                               className="block whitespace-nowrap rounded-lg bg-gray-800 px-3 py-2 text-sm text-white"
                             >
                               View Details
@@ -329,16 +447,16 @@ export default function AdminUsersPage() {
           </>
         )}
 
-        {selectedCustomer && (
+        {selectedUser && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-            onClick={() => setSelectedCustomer(null)}
+            onClick={() => setSelectedUser(null)}
           >
             <div
               role="dialog"
               aria-modal="true"
               aria-labelledby="customer-details-title"
-              className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
+              className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-6 flex items-center justify-between">
@@ -346,11 +464,13 @@ export default function AdminUsersPage() {
                   id="customer-details-title"
                   className="text-xl font-bold text-gray-900"
                 >
-                  Customer Information
+                  {selectedUser.role === "manager"
+                    ? "Manager Information"
+                    : "Customer Information"}
                 </h2>
 
                 <button
-                  onClick={() => setSelectedCustomer(null)}
+                  onClick={() => setSelectedUser(null)}
                   className="rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100"
                   aria-label="Close customer details"
                 >
@@ -359,10 +479,10 @@ export default function AdminUsersPage() {
               </div>
 
               <div className="mb-6 flex items-center gap-4">
-                {selectedCustomer.image ? (
+                {selectedUser.image ? (
                   <Image
-                    src={selectedCustomer.image}
-                    alt={selectedCustomer.name}
+                    src={selectedUser.image}
+                    alt={selectedUser.name}
                     width={64}
                     height={64}
                     unoptimized
@@ -370,17 +490,15 @@ export default function AdminUsersPage() {
                   />
                 ) : (
                   <div className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-100 text-2xl font-bold text-orange-700">
-                    {selectedCustomer.name?.charAt(0).toUpperCase()}
+                    {selectedUser.name?.charAt(0).toUpperCase()}
                   </div>
                 )}
 
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900">
-                    {selectedCustomer.name}
+                    {selectedUser.name}
                   </h3>
-                  <p className="text-sm text-gray-500">
-                    {selectedCustomer.email}
-                  </p>
+                  <p className="text-sm text-gray-500">{selectedUser.email}</p>
                 </div>
               </div>
 
@@ -388,14 +506,196 @@ export default function AdminUsersPage() {
                 <div className="flex justify-between gap-4 border-b pb-3">
                   <span className="text-gray-500">Phone</span>
                   <span className="text-right font-medium text-gray-900">
-                    {selectedCustomer.phone || "N/A"}
+                    {selectedUser.phone || "N/A"}
                   </span>
                 </div>
+
+                {selectedUser.role === "manager" && (
+                  <div className="space-y-3 rounded-lg border border-orange-200 bg-orange-50 p-4">
+                    <h3 className="font-semibold text-gray-900">
+                      Business Information
+                    </h3>
+
+                    {selectedUser.businessImage && (
+                      <Image
+                        src={selectedUser.businessImage}
+                        alt={selectedUser.businessName || "Business"}
+                        width={120}
+                        height={80}
+                        unoptimized
+                        className="h-20 w-30 rounded-lg object-cover"
+                      />
+                    )}
+
+                    <p>
+                      <span className="text-gray-500">Business Name: </span>
+                      <span className="font-medium text-gray-900">
+                        {selectedUser.businessName || "N/A"}
+                      </span>
+                    </p>
+
+                    <p>
+                      <span className="text-gray-500">Description: </span>
+                      <span className="text-gray-900">
+                        {selectedUser.businessDescription || "N/A"}
+                      </span>
+                    </p>
+
+                    <p>
+                      <span className="text-gray-500">Business Phone: </span>
+                      <span className="text-gray-900">
+                        {selectedUser.businessPhone || "N/A"}
+                      </span>
+                    </p>
+
+                    <p>
+                      <span className="text-gray-500">Business Address: </span>
+                      <span className="text-gray-900">
+                        {selectedUser.businessAddress || "N/A"}
+                      </span>
+                    </p>
+                  </div>
+                )}
+
+                {selectedUser.role === "manager" && (
+                  <div className="space-y-5">
+                    {managerDetailsLoading ? (
+                      <p className="rounded-lg bg-gray-50 p-4 text-gray-600">
+                        Loading manager packages and bookings...
+                      </p>
+                    ) : managerDetailsError ? (
+                      <p className="rounded-lg bg-red-50 p-4 text-red-600">
+                        {managerDetailsError}
+                      </p>
+                    ) : (
+                      <>
+                        <div className="rounded-lg border border-gray-200 p-4">
+                          <h3 className="mb-3 font-semibold text-gray-900">
+                            Manager Packages ({managerPackages.length})
+                          </h3>
+
+                          {managerPackages.length === 0 ? (
+                            <p className="text-sm text-gray-500">
+                              No packages found for this manager.
+                            </p>
+                          ) : (
+                            <div className="space-y-3">
+                              {managerPackages.map((item) => (
+                                <div
+                                  key={item._id}
+                                  className="rounded-lg bg-gray-50 p-3"
+                                >
+                                  <p className="font-semibold text-gray-900">
+                                    {item.name}
+                                  </p>
+
+                                  <p className="mt-1 text-sm text-gray-600">
+                                    Category: {item.category || "N/A"}
+                                  </p>
+
+                                  <p className="text-sm text-gray-600">
+                                    Price per person: ৳
+                                    {Number(
+                                      item.pricePerPerson || 0,
+                                    ).toLocaleString()}
+                                  </p>
+
+                                  <p className="text-sm text-gray-600">
+                                    Minimum guests: {item.minimumGuests}
+                                  </p>
+
+                                  <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                                    <span className="rounded-full bg-orange-100 px-3 py-1 text-orange-700">
+                                      Approval: {item.approvalStatus || "N/A"}
+                                    </span>
+
+                                    <span
+                                      className={`rounded-full px-3 py-1 ${
+                                        item.isActive
+                                          ? "bg-green-100 text-green-700"
+                                          : "bg-red-100 text-red-700"
+                                      }`}
+                                    >
+                                      {item.isActive ? "Active" : "Inactive"}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="rounded-lg border border-gray-200 p-4">
+                          <h3 className="mb-3 font-semibold text-gray-900">
+                            Manager Bookings ({managerBookings.length})
+                          </h3>
+
+                          {managerBookings.length === 0 ? (
+                            <p className="text-sm text-gray-500">
+                              No bookings found for this manager.
+                            </p>
+                          ) : (
+                            <div className="space-y-3">
+                              {managerBookings.map((booking) => (
+                                <div
+                                  key={booking._id}
+                                  className="rounded-lg bg-gray-50 p-3"
+                                >
+                                  <p className="font-semibold text-gray-900">
+                                    {booking.packageName || "N/A"}
+                                  </p>
+
+                                  <p className="mt-1 text-sm text-gray-600">
+                                    Event: {booking.eventType || "N/A"}
+                                  </p>
+
+                                  <p className="text-sm text-gray-600">
+                                    Date:{" "}
+                                    {booking.eventDate
+                                      ? new Date(
+                                          booking.eventDate,
+                                        ).toLocaleDateString()
+                                      : "N/A"}
+                                  </p>
+
+                                  <p className="text-sm text-gray-600">
+                                    Location: {booking.location || "N/A"}
+                                  </p>
+
+                                  <p className="text-sm text-gray-600">
+                                    Guests: {booking.guestCount ?? "N/A"}
+                                  </p>
+
+                                  <p className="text-sm font-medium text-gray-900">
+                                    Total: ৳
+                                    {Number(
+                                      booking.totalAmount || 0,
+                                    ).toLocaleString()}
+                                  </p>
+
+                                  <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                                    <span className="rounded-full bg-blue-100 px-3 py-1 text-blue-700">
+                                      Status: {booking.status || "N/A"}
+                                    </span>
+
+                                    <span className="rounded-full bg-orange-100 px-3 py-1 text-orange-700">
+                                      Payment: {booking.paymentStatus || "N/A"}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
 
                 <div className="flex justify-between gap-4 border-b pb-3">
                   <span className="text-gray-500">Role</span>
                   <span className="font-medium capitalize text-gray-900">
-                    {selectedCustomer.role}
+                    {selectedUser.role}
                   </span>
                 </div>
 
@@ -403,25 +703,25 @@ export default function AdminUsersPage() {
                   <span className="text-gray-500">Account Status</span>
                   <span
                     className={
-                      selectedCustomer.isActive
+                      selectedUser.isActive
                         ? "font-medium text-green-700"
                         : "font-medium text-red-700"
                     }
                   >
-                    {selectedCustomer.isActive ? "Active" : "Inactive"}
+                    {selectedUser.isActive ? "Active" : "Inactive"}
                   </span>
                 </div>
 
                 <div className="flex justify-between gap-4">
                   <span className="text-gray-500">Joined</span>
                   <span className="text-right font-medium text-gray-900">
-                    {new Date(selectedCustomer.createdAt).toLocaleDateString()}
+                    {new Date(selectedUser.createdAt).toLocaleDateString()}
                   </span>
                 </div>
               </div>
 
               <button
-                onClick={() => setSelectedCustomer(null)}
+                onClick={() => setSelectedUser(null)}
                 className="mt-7 w-full rounded-lg bg-orange-600 px-4 py-3 font-semibold text-white hover:bg-orange-700"
               >
                 Close
