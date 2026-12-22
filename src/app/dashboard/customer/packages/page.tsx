@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -254,7 +253,7 @@ export default function PackagesPage() {
 
                   <Link
                     href={`/packages/${item._id}`}
-                    className="mt-auto inline-flex w-fit rounded-lg bg-orange-600 px-5 py-2.5 font-semibold text-white transition duration-300 hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+                    className="mt-auto self-end inline-flex w-fit rounded-lg bg-orange-600 px-5 py-2.5 font-semibold text-white transition duration-300 hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
                   >
                     View Details
                   </Link>

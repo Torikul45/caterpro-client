@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -48,9 +47,7 @@ export default function PackageDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const userRole = (
-    session?.user as { role?: string } | undefined
-  )?.role;
+  const userRole = (session?.user as { role?: string } | undefined)?.role;
 
   useEffect(() => {
     let ignore = false;
@@ -58,7 +55,7 @@ export default function PackageDetailsPage() {
     const fetchPackageDetails = async () => {
       try {
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/packages/${id}`
+          `${process.env.NEXT_PUBLIC_API_URL}/packages/${id}`,
         );
 
         if (!response.ok) {
@@ -106,9 +103,7 @@ export default function PackageDetailsPage() {
   if (error || !item) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6">
-        <h1 className="text-2xl font-bold text-gray-900">
-          Package Not Found
-        </h1>
+        <h1 className="text-2xl font-bold text-gray-900">Package Not Found</h1>
         <p className="text-gray-600">
           {error || "This package is not available."}
         </p>
@@ -160,9 +155,7 @@ export default function PackageDetailsPage() {
               {item.name}
             </h1>
 
-            <p className="mt-6 leading-8 text-gray-600">
-              {item.description}
-            </p>
+            <p className="mt-6 leading-8 text-gray-600">{item.description}</p>
 
             <div className="mt-8 grid gap-6 rounded-xl bg-orange-50 p-6 sm:grid-cols-2">
               <div>
@@ -181,9 +174,7 @@ export default function PackageDetailsPage() {
             </div>
 
             <div className="mt-10">
-              <h2 className="text-2xl font-bold text-gray-900">
-                Menu Details
-              </h2>
+              <h2 className="text-2xl font-bold text-gray-900">Menu Details</h2>
 
               {item.menu && item.menu.length > 0 ? (
                 <ul className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -205,9 +196,7 @@ export default function PackageDetailsPage() {
 
                       <div className="p-4">
                         <span className="mr-2 text-orange-600">✓</span>
-                        <span className="font-semibold">
-                          {menuItem.name}
-                        </span>
+                        <span className="font-semibold">{menuItem.name}</span>
 
                         <p className="mt-1 text-sm text-gray-600">
                           {menuItem.description}
@@ -237,7 +226,11 @@ export default function PackageDetailsPage() {
                   {(manager.businessImage || manager.image) && (
                     <Image
                       src={manager.businessImage || manager.image}
-                      alt={manager.businessName || manager.name || "Catering Manager"}
+                      alt={
+                        manager.businessName ||
+                        manager.name ||
+                        "Catering Manager"
+                      }
                       width={160}
                       height={160}
                       unoptimized
@@ -304,7 +297,7 @@ export default function PackageDetailsPage() {
                 </Link>
               ) : (
                 <Link
-                  href="/login"
+                  href={`/login?redirect=${encodeURIComponent(`/packages/${id}`)}`}
                   className="inline-block rounded-lg bg-orange-600 px-8 py-3 font-semibold text-white transition duration-300 hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
                 >
                   Login to Book This Package

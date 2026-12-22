@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut, useSession } from "@/lib/auth-client";
@@ -63,7 +64,28 @@ export default function DashboardLayout({
         ? "/dashboard/manager"
         : "/dashboard/customer";
 
-  const links = role ? navigation[role] : [];
+  const links = role ? navigation[role] || [] : [];
+
+  const pathRole = pathname.startsWith("/dashboard/admin")
+    ? "admin"
+    : pathname.startsWith("/dashboard/manager")
+      ? "manager"
+      : pathname.startsWith("/dashboard/customer")
+        ? "customer"
+        : null;
+
+  useEffect(() => {
+    if (isPending) return;
+
+    if (!user || !role || !navigation[role]) {
+      router.replace("/login");
+      return;
+    }
+
+    if (pathRole && pathRole !== role) {
+      router.replace(dashboardHome);
+    }
+  }, [isPending, user, role, pathRole, dashboardHome, router]);
 
   const handleLogout = async () => {
     try {
@@ -92,7 +114,12 @@ export default function DashboardLayout({
     );
   }
 
-  if (!user || !role || !navigation[role]) {
+  if (
+    !user ||
+    !role ||
+    !navigation[role] ||
+    (pathRole !== null && pathRole !== role)
+  ) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-orange-50">
         <p className="text-gray-600">Redirecting...</p>

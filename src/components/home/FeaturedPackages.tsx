@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -85,7 +84,7 @@ export default function FeaturedPackages() {
 
         {!loading && !error && packages.length > 0 && (
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {packages.map((item) => (
+            {packages.map((item, index) => (
               <div
                 key={item._id}
                 className="flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
@@ -97,6 +96,7 @@ export default function FeaturedPackages() {
                     width={600}
                     height={400}
                     unoptimized
+                    loading={index === 0 ? "eager" : "lazy"}
                     className="h-52 w-full object-cover"
                   />
                 ) : (

@@ -2,19 +2,41 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
+
+interface MenuItem {
+  name: string;
+  description?: string;
+  category?: string;
+  image?: string;
+}
+
+interface PackageDetails {
+  name: string;
+  description?: string;
+  image?: string;
+  category?: string;
+  pricePerPerson?: number;
+  minimumGuests?: number;
+  menu?: MenuItem[];
+  additionalInfo?: string;
+}
 
 interface Booking {
   _id: string;
   packageName: string;
   customerName: string;
+  customerEmail?: string;
   eventDate: string;
   eventType: string;
   location: string;
   guestCount: number;
   totalAmount: number;
   status: string;
+  specialRequirements?: string;
+  packageDetails?: PackageDetails | null;
 }
 
 const getStatusClass = (status: string) => {
@@ -39,6 +61,8 @@ export default function ManagerBookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedBooking, setSelectedBooking] =
+    useState<Booking | null>(null);
 
   useEffect(() => {
     const fetchBookings = async () => {
@@ -115,6 +139,8 @@ export default function ManagerBookingsPage() {
       setBookings((previous) =>
         previous.filter((booking) => booking._id !== bookingId)
       );
+
+      setSelectedBooking(null);
 
       toast.success(
         result.message ||
@@ -220,29 +246,45 @@ export default function ManagerBookingsPage() {
                     </td>
 
                     <td className="p-4">
-                      {booking.status === "Requested" && (
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateBookingStatus(booking._id, "Confirmed")
-                            }
-                            className="rounded-lg bg-green-600 px-3 py-2 font-medium text-white transition duration-200 hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
-                          >
-                            Accept
-                          </button>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedBooking(booking)}
+                          className="rounded-lg bg-orange-500 px-3 py-2 font-medium text-white transition duration-200 hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+                        >
+                          Details
+                        </button>
 
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateBookingStatus(booking._id, "Rejected")
-                            }
-                            className="rounded-lg bg-red-600 px-3 py-2 font-medium text-white transition duration-200 hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      )}
+                        {booking.status === "Requested" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateBookingStatus(
+                                  booking._id,
+                                  "Confirmed"
+                                )
+                              }
+                              className="rounded-lg bg-green-600 px-3 py-2 font-medium text-white transition duration-200 hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
+                            >
+                              Accept
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateBookingStatus(
+                                  booking._id,
+                                  "Rejected"
+                                )
+                              }
+                              className="rounded-lg bg-red-600 px-3 py-2 font-medium text-white transition duration-200 hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -251,6 +293,240 @@ export default function ManagerBookingsPage() {
           </div>
         )}
       </div>
+
+      {selectedBooking && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setSelectedBooking(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="booking-details-title"
+            className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-6 flex items-center justify-between">
+              <h2
+                id="booking-details-title"
+                className="text-xl font-bold text-gray-900"
+              >
+                Booking Details
+              </h2>
+
+              <button
+                type="button"
+                onClick={() => setSelectedBooking(null)}
+                aria-label="Close booking details"
+                className="rounded-lg px-3 py-1 text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="space-y-6">
+              <div>
+                <h3 className="mb-3 font-semibold text-gray-900">
+                  Customer Information
+                </h3>
+
+                <div className="grid gap-3 rounded-lg bg-orange-50 p-4 sm:grid-cols-2">
+                  <p className="text-gray-700">
+                    <span className="font-medium">Name:</span>{" "}
+                    {selectedBooking.customerName}
+                  </p>
+
+                  <p className="text-gray-700">
+                    <span className="font-medium">Email:</span>{" "}
+                    {selectedBooking.customerEmail || "Not available"}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="mb-3 font-semibold text-gray-900">
+                  Event Information
+                </h3>
+
+                <div className="grid gap-3 rounded-lg bg-orange-50 p-4 sm:grid-cols-2">
+                  <p className="text-gray-700">
+                    <span className="font-medium">Event Type:</span>{" "}
+                    {selectedBooking.eventType}
+                  </p>
+
+                  <p className="text-gray-700">
+                    <span className="font-medium">Event Date:</span>{" "}
+                    {new Date(
+                      selectedBooking.eventDate
+                    ).toLocaleDateString()}
+                  </p>
+
+                  <p className="text-gray-700">
+                    <span className="font-medium">Location:</span>{" "}
+                    {selectedBooking.location}
+                  </p>
+
+                  <p className="text-gray-700">
+                    <span className="font-medium">Guests:</span>{" "}
+                    {selectedBooking.guestCount}
+                  </p>
+
+                  <p className="text-gray-700">
+                    <span className="font-medium">Total Amount:</span>{" "}
+                    ৳{selectedBooking.totalAmount.toLocaleString("en-BD")}
+                  </p>
+
+                  <p className="text-gray-700">
+                    <span className="font-medium">Status:</span>{" "}
+                    {selectedBooking.status}
+                  </p>
+                </div>
+
+                <div className="mt-3 rounded-lg bg-orange-50 p-4">
+                  <p className="mb-1 font-medium text-gray-900">
+                    Special Requirements
+                  </p>
+                  <p className="text-gray-700">
+                    {selectedBooking.specialRequirements ||
+                      "No special requirements"}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="mb-3 font-semibold text-gray-900">
+                  Package Information
+                </h3>
+
+                {selectedBooking.packageDetails ? (
+                  <div className="space-y-4">
+                    {selectedBooking.packageDetails.image && (
+                      <Image
+                        src={selectedBooking.packageDetails.image}
+                        alt={selectedBooking.packageDetails.name}
+                        width={800}
+                        height={400}
+                        unoptimized
+                        className="max-h-64 w-full rounded-lg object-cover"
+                      />
+                    )}
+
+                    <div className="rounded-lg bg-orange-50 p-4">
+                      <h4 className="mb-2 text-lg font-semibold text-gray-900">
+                        {selectedBooking.packageDetails.name}
+                      </h4>
+
+                      <p className="mb-3 text-gray-700">
+                        {selectedBooking.packageDetails.description ||
+                          "No description available"}
+                      </p>
+
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <p className="text-gray-700">
+                          <span className="font-medium">Category:</span>{" "}
+                          {selectedBooking.packageDetails.category || "N/A"}
+                        </p>
+
+                        <p className="text-gray-700">
+                          <span className="font-medium">Price Per Person:</span>{" "}
+                          ৳
+                          {selectedBooking.packageDetails.pricePerPerson?.toLocaleString(
+                            "en-BD"
+                          ) ?? "N/A"}
+                        </p>
+
+                        <p className="text-gray-700">
+                          <span className="font-medium">Minimum Guests:</span>{" "}
+                          {selectedBooking.packageDetails.minimumGuests ??
+                            "N/A"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h4 className="mb-3 font-semibold text-gray-900">
+                        Package Menu
+                      </h4>
+
+                      {selectedBooking.packageDetails.menu &&
+                      selectedBooking.packageDetails.menu.length > 0 ? (
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          {selectedBooking.packageDetails.menu.map(
+                            (item, index) => (
+                              <div
+                                key={`${item.name}-${index}`}
+                                className="overflow-hidden rounded-lg border border-gray-200"
+                              >
+                                {item.image && (
+                                  <Image
+                                    src={item.image}
+                                    alt={item.name}
+                                    width={400}
+                                    height={220}
+                                    unoptimized
+                                    className="h-40 w-full object-cover"
+                                  />
+                                )}
+
+                                <div className="p-3">
+                                  <h5 className="font-semibold text-gray-900">
+                                    {item.name}
+                                  </h5>
+
+                                  {item.category && (
+                                    <p className="text-sm text-orange-600">
+                                      {item.category}
+                                    </p>
+                                  )}
+
+                                  {item.description && (
+                                    <p className="mt-1 text-sm text-gray-600">
+                                      {item.description}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            )
+                          )}
+                        </div>
+                      ) : (
+                        <p className="rounded-lg bg-orange-50 p-4 text-gray-600">
+                          No menu information available.
+                        </p>
+                      )}
+                    </div>
+
+                    {selectedBooking.packageDetails.additionalInfo && (
+                      <div className="rounded-lg bg-orange-50 p-4">
+                        <h4 className="mb-2 font-semibold text-gray-900">
+                          Additional Information
+                        </h4>
+                        <p className="text-gray-700">
+                          {selectedBooking.packageDetails.additionalInfo}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="rounded-lg bg-orange-50 p-4 text-gray-600">
+                    Package details are not available.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedBooking(null)}
+                className="rounded-lg bg-gray-200 px-5 py-2 font-medium text-gray-700 transition hover:bg-gray-300"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -56,9 +55,7 @@ export default function PackagesPage() {
 
         setPackages(result.data || []);
         setTotalCount(result.total || 0);
-        setTotalPages(
-          Math.max(1, Math.ceil((result.total || 0) / 6))
-        );
+        setTotalPages(Math.max(1, Math.ceil((result.total || 0) / 6)));
       } catch {
         setError("Unable to load packages. Please try again later.");
       } finally {
@@ -208,7 +205,7 @@ export default function PackagesPage() {
 
         {!loading && !error && packages.length > 0 && (
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {packages.map((item, index) => (
+            {packages.map((item) => (
               <div
                 key={item._id}
                 className="flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
@@ -220,7 +217,6 @@ export default function PackagesPage() {
                     width={600}
                     height={400}
                     unoptimized
-                    loading={index === 0 ? "eager" : "lazy"}
                     className="h-52 w-full object-cover"
                   />
                 ) : (
@@ -254,7 +250,7 @@ export default function PackagesPage() {
 
                   <Link
                     href={`/packages/${item._id}`}
-                    className="mt-auto inline-flex w-fit rounded-lg bg-orange-600 px-5 py-2.5 font-semibold text-white transition duration-300 hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+                    className="mt-auto self-end inline-flex w-fit rounded-lg bg-orange-600 px-5 py-2.5 font-semibold text-white transition duration-300 hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
                   >
                     View Details
                   </Link>

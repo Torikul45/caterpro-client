@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -18,6 +17,8 @@ interface Booking {
   specialRequirements?: string;
   status: string;
   paymentStatus: string;
+  reportedIssue?: string;
+  issueResolved?: boolean;
 }
 
 const getStatusClass = (status: string) => {
@@ -35,7 +36,9 @@ const getStatusClass = (status: string) => {
     return "bg-blue-100 text-blue-700";
   }
 
-  if (["cancelled", "rejected", "failed", "refunded"].includes(normalizedStatus)) {
+  if (
+    ["cancelled", "rejected", "failed", "refunded"].includes(normalizedStatus)
+  ) {
     return "bg-red-100 text-red-700";
   }
 
@@ -51,6 +54,10 @@ export default function BookingDetailsPage() {
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
   const [paymentError, setPaymentError] = useState("");
+  const [issue, setIssue] = useState("");
+  const [reporting, setReporting] = useState(false);
+  const [reportError, setReportError] = useState("");
+  const [reportSuccess, setReportSuccess] = useState("");
 
   useEffect(() => {
     let ignore = false;
@@ -70,15 +77,13 @@ export default function BookingDetailsPage() {
             headers: {
               Authorization: `Bearer ${token}`,
             },
-          }
+          },
         );
 
         const result = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            result.message || "Failed to load booking details."
-          );
+          throw new Error(result.message || "Failed to load booking details.");
         }
 
         if (!ignore) {
@@ -87,7 +92,7 @@ export default function BookingDetailsPage() {
       } catch (err) {
         if (!ignore) {
           setError(
-            err instanceof Error ? err.message : "Something went wrong."
+            err instanceof Error ? err.message : "Something went wrong.",
           );
         }
       } finally {
@@ -129,7 +134,7 @@ export default function BookingDetailsPage() {
           body: JSON.stringify({
             bookingId: id,
           }),
-        }
+        },
       );
 
       const result = await response.json();
@@ -145,9 +150,67 @@ export default function BookingDetailsPage() {
       window.location.assign(result.checkoutUrl);
     } catch (err) {
       setPaymentError(
-        err instanceof Error ? err.message : "Payment could not be started."
+        err instanceof Error ? err.message : "Payment could not be started.",
       );
       setPaying(false);
+    }
+  };
+  const handleReportIssue = async () => {
+    const trimmedIssue = issue.trim();
+
+    if (!trimmedIssue) {
+      setReportError("Please describe the issue.");
+      return;
+    }
+
+    try {
+      setReporting(true);
+      setReportError("");
+      setReportSuccess("");
+
+      const tokenResult = await authClient.token();
+      const token = tokenResult.data?.token;
+
+      if (!token) {
+        throw new Error("Please login again to report an issue.");
+      }
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/bookings/${id}/report-issue`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ issue: trimmedIssue }),
+        },
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to report booking issue.");
+      }
+
+      setBooking((current) =>
+        current
+          ? {
+              ...current,
+              reportedIssue: trimmedIssue,
+              issueResolved: false,
+            }
+          : current,
+      );
+
+      setIssue("");
+      setReportSuccess("Your issue has been reported successfully.");
+    } catch (err) {
+      setReportError(
+        err instanceof Error ? err.message : "Failed to report booking issue.",
+      );
+    } finally {
+      setReporting(false);
     }
   };
 
@@ -180,11 +243,9 @@ export default function BookingDetailsPage() {
     );
   }
 
-  const formatDate = (date: string) =>
-    new Date(date).toLocaleDateString();
+  const formatDate = (date: string) => new Date(date).toLocaleDateString();
 
-  const formatAmount = (amount: number) =>
-    `৳${amount.toLocaleString("en-BD")}`;
+  const formatAmount = (amount: number) => `৳${amount.toLocaleString("en-BD")}`;
 
   const details = [
     { label: "Package Name", value: booking.packageName },
@@ -244,9 +305,7 @@ export default function BookingDetailsPage() {
 
         {canPay && (
           <div className="mt-8 rounded-xl border border-orange-200 bg-orange-50 p-5 sm:p-6">
-            <h2 className="text-lg font-bold text-gray-900">
-              Payment Due
-            </h2>
+            <h2 className="text-lg font-bold text-gray-900">Payment Due</h2>
 
             <p className="mt-2 text-sm leading-6 text-gray-600">
               Your catering service is completed. Please complete the full
@@ -270,6 +329,59 @@ export default function BookingDetailsPage() {
               className="mt-5 w-full rounded-lg bg-orange-600 px-6 py-3 font-semibold text-white transition duration-200 hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               {paying ? "Redirecting to Stripe..." : "Pay Now"}
+            </button>
+          </div>
+        )}
+        {booking.reportedIssue ? (
+          <div className="mt-8 rounded-xl border border-orange-200 bg-orange-50 p-5 sm:p-6">
+            <h2 className="text-lg font-bold text-gray-900">Reported Issue</h2>
+
+            <p className="mt-3 text-sm leading-6 text-gray-700">
+              {booking.reportedIssue}
+            </p>
+
+            <p className="mt-3 text-sm font-semibold text-orange-700">
+              {booking.issueResolved ? "Resolved by Admin" : "Under Review"}
+            </p>
+
+            {reportSuccess && (
+              <p role="status" className="mt-2 text-sm text-green-700">
+                {reportSuccess}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="mt-8 rounded-xl border border-orange-200 bg-orange-50 p-5 sm:p-6">
+            <h2 className="text-lg font-bold text-gray-900">
+              Report a Booking Issue
+            </h2>
+
+            <p className="mt-2 text-sm text-gray-600">
+              If you have any problem with this booking, describe it below.
+            </p>
+
+            <textarea
+              value={issue}
+              onChange={(event) => setIssue(event.target.value)}
+              maxLength={1000}
+              rows={4}
+              placeholder="Describe your booking issue..."
+              className="mt-4 w-full rounded-lg border border-gray-300 bg-white p-3 text-sm text-gray-900 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+            />
+
+            {reportError && (
+              <p role="alert" className="mt-2 text-sm text-red-600">
+                {reportError}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={handleReportIssue}
+              disabled={reporting || !issue.trim()}
+              className="mt-4 rounded-lg bg-orange-600 px-6 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {reporting ? "Submitting..." : "Report Issue"}
             </button>
           </div>
         )}

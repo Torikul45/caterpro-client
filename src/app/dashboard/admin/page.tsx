@@ -33,6 +33,7 @@ interface AdminStats {
   totalManagers: number;
   totalPackages: number;
   totalBookings: number;
+  completedEvents: number;
   totalRevenue: number;
   statusDistribution: StatusItem[];
   managerBookingCounts: ManagerItem[];
@@ -45,6 +46,7 @@ const emptyStats: AdminStats = {
   totalManagers: 0,
   totalPackages: 0,
   totalBookings: 0,
+  completedEvents: 0,
   totalRevenue: 0,
   statusDistribution: [],
   managerBookingCounts: [],
@@ -130,11 +132,15 @@ export default function AdminDashboard() {
 
   const statCards = [
     {
-      title: "Total Users",
-      value: stats.totalCustomers + stats.totalManagers,
+      title: "Total Registered Customers",
+      value: stats.totalCustomers,
     },
     {
-      title: "Total Packages",
+      title: "Total Catering Managers",
+      value: stats.totalManagers,
+    },
+    {
+      title: "Total Catering Packages",
       value: stats.totalPackages,
     },
     {
@@ -142,7 +148,11 @@ export default function AdminDashboard() {
       value: stats.totalBookings,
     },
     {
-      title: "Total Revenue",
+      title: "Total Completed Events",
+      value: stats.completedEvents,
+    },
+    {
+      title: "Total Revenue Received",
       value: formatCurrency(stats.totalRevenue),
     },
   ];
