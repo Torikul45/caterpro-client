@@ -53,7 +53,7 @@ export default function LoginPage() {
     try {
       const result = await signIn.social({
         provider: "google",
-        callbackURL: "http://localhost:3000/",
+        callbackURL: `${process.env.NEXT_PUBLIC_CLIENT_URL}/`,
       });
 
       if (result.error) {
