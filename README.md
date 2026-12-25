@@ -60,7 +60,6 @@ CaterPro is a full-stack catering service management platform that connects cust
 - Node.js
 - Express.js
 - MongoDB
-- Better Auth
 - Stripe
 - Google Gemini API
 
@@ -69,8 +68,8 @@ CaterPro is a full-stack catering service management platform that connects cust
 ### 1. Clone the Repository
 
 ```bash
-git clone YOUR_REPOSITORY_URL
-cd Assignment-10/caterpro-client
+git clone https://github.com/Torikul45/caterpro-client.git
+cd caterpro-client
 ```
 
 ### 2. Install Dependencies
@@ -85,6 +84,15 @@ Create a `.env.local` file in the client root directory.
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:5000/api
+NEXT_PUBLIC_CLIENT_URL=http://localhost:3000
+
+BETTER_AUTH_URL=http://localhost:3000
+BETTER_AUTH_SECRET=your_secret
+
+MONGODB_URI=your_mongodb_connection_string
+
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
 ```
 
 ### 4. Start the Development Server
@@ -102,7 +110,8 @@ The backend is maintained in the `caterpro-server` directory.
 Navigate to the server directory:
 
 ```bash
-cd ../caterpro-server
+git clone https://github.com/Torikul45/caterpro-server.git
+cd caterpro-server
 npm install
 ```
 
@@ -113,16 +122,11 @@ PORT=
 CLIENT_URL=
 MONGODB_URI=
 
-BETTER_AUTH_URL=
-BETTER_AUTH_SECRET=
-
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 
 GEMINI_API_KEY=
 
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
 ```
 
 Add the actual credentials locally. Never commit secret keys or credentials to Git.
@@ -146,7 +150,7 @@ The backend API runs on the configured port.
 
 ## Authentication and Authorization
 
-CaterPro uses Better Auth with MongoDB and Google authentication.
+CaterPro uses Better Auth with MongoDB and Google authentication in the Next.js client application. The backend verifies JWT tokens using the Client application's Better Auth JWKS endpoint.
 
 The platform provides three user roles:
 
@@ -209,8 +213,8 @@ Assignment-10/
 
 **Payment Gateway:** Stripe
 
-**Authentication:** Better Auth
+**Authentication:** Better Auth on the Next.js client; JWT verification on the backend
 
 **AI Integration:** Google Gemini
 
-**Live Demo:** To be added after deployment.
+**Live Demo:** https://caterpro-client-cyan.vercel.app
